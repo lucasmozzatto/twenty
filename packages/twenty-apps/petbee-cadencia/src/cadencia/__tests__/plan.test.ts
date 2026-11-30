@@ -629,3 +629,49 @@ test('leitura sem o campo funil: a limpeza segue só pela etapa, como antes', ()
 
   assert.deepEqual(ops, []);
 });
+
+test('campo Funil: task nova de Vendas nasce com VENDAS', () => {
+  const [op] = criacoes(computePlan(entrada({ funil: [oppDe({})] })));
+
+  assert.equal(op.data.funnel, 'VENDAS');
+});
+
+test('campo Funil: task aberta de Vendas com o campo vazio é marcada, junto com a outra cura', () => {
+  const link = { primaryLinkUrl: 'https://wpp.petbeetools.com.br/?tel=5541999998888' };
+  const fup = { id: 't1', title: 'FUP 1 (mensagem, abordar agora) — Luc Test', status: 'TODO', assigneeId: 'outro', whatsapp: link };
+
+  // Vazio + responsável errado: uma op só.
+  assert.deepEqual(
+    computePlan(entrada({ funil: [oppDe({ ownerId: 'membro-rodrigo', tarefas: [{ ...fup, funnel: null }] })] })),
+    [{ kind: 'updateTask', taskId: 't1', data: { assigneeId: 'membro-rodrigo', funnel: 'VENDAS' } }],
+  );
+  // Já marcada: nada.
+  assert.deepEqual(
+    computePlan(entrada({ funil: [oppDe({ ownerId: 'outro', tarefas: [{ ...fup, funnel: 'VENDAS' }] })] })),
+    [],
+  );
+  // Lida sem o campo (leitura antiga): não toca.
+  assert.deepEqual(computePlan(entrada({ funil: [oppDe({ ownerId: 'outro', tarefas: [fup] })] })), []);
+});
+
+test('campo Funil: guarda de motivo aberta é marcada; task que o plano apaga não', () => {
+  const perdida = { id: 'opp-9', name: 'Perdida X', ownerId: 'm' };
+  const ops = computePlan(
+    entrada({
+      perdidasSemMotivo: [perdida],
+      abertas: [
+        { id: 'g1', title: 'Preencher motivo da perda — Perdida X', targetOpportunityId: 'opp-9', assigneeId: 'm', funnel: null },
+        { id: 'o1', title: 'FUP 2 (ligação, ~1h30 depois) — Z', targetOpportunityId: 'won', funnel: null },
+      ],
+      foraDoFunil: {
+        'opp-9': { id: 'opp-9', stage: 'LOST', motivoLost: null, funnel: 'VENDAS' },
+        won: { id: 'won', stage: 'WON', funnel: 'VENDAS' },
+      },
+    }),
+  );
+
+  assert.deepEqual(ops, [
+    { kind: 'deleteTask', taskId: 'o1' },
+    { kind: 'updateTask', taskId: 'g1', data: { funnel: 'VENDAS' } },
+  ]);
+});

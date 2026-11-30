@@ -48,6 +48,11 @@ mesma régua, mesmas guardas, mesmo algoritmo de reconciliação.
     `proximoContato` do card (a inbox grava a data escolhida pela vendedora); sem data,
     30 dias às 17h. Se a inbox muda a data, a tarefa acompanha.
   - Responsável = dono do card (quem está com a conversa na inbox); sem dono, Lucas.
+  - Link da task: `https://wpp.petbeetools.com.br/?tel={número}&frente=referidos` (desde
+    30/11/2026; sem a frente, a inbox procura a conversa só em Vendas). As tasks de Vendas
+    seguem sem o parâmetro. Task aberta com o link antigo é curada na reconciliação
+    seguinte: a cura do Referidos compara o link exato, não só a presença do `?tel=`.
+    O botão "abrir conversa" do painel do card também leva a frente em card do Referidos.
   - Títulos exatos: `Referido D{dia} (ligação) — {nome}`,
     `Confirmar Perdido (Referidos) — {nome}` e `Retomar indicado (Referidos) — {nome}`.
   - **Isolamento**, em três camadas: (1) planos separados (`plan.ts` para Vendas,
@@ -56,6 +61,12 @@ mesma régua, mesmas guardas, mesmo algoritmo de reconciliação.
     ou task da outra é recusada, logada e alertada; (3) blocos separados na
     reconciliação: falha de leitura, cálculo ou escrita do Referidos não para Vendas.
     Os testes provam que o plano de Vendas sai idêntico com e sem o Referidos no retrato.
+- **Campo Funil na task** (30/11/2026, pedido do Lucas, para filtrar a aba Tarefas):
+  campo `funnel` (rótulo "Funil", opções Vendas e Referidos, mesmos valores do negócio),
+  criado pelo próprio app (`src/fields/task-funnel.field.ts`). Toda task que a régua cria
+  leva o funil dela; task aberta da régua com o campo vazio ganha o valor na reconciliação
+  seguinte (`marcarFunil`, em `plan.ts`). Tasks concluídas antes disso e tasks criadas à
+  mão ficam vazias. A trava de isolamento recusa uma régua escrevendo o funil da outra.
 - **Autocura**: dedup de corrida, self-heal do link do WhatsApp (wa.me → inbox),
   fupNumero sincronizado, órfãs removidas. Vencimento editado à mão é respeitado.
 

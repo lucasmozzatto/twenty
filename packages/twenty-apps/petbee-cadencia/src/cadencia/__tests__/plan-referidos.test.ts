@@ -11,7 +11,8 @@ import { type PlanOp } from '../plan.ts';
 const LUCAS = '795ba4af-c84a-4e6f-a0b9-1ce0e7bb47a1';
 // 01/12/2026 10h em São Paulo.
 const AGORA = new Date('2026-12-01T13:00:00.000Z');
-const LINK = 'https://wpp.petbeetools.com.br/?tel=5541999998888';
+const LINK = 'https://wpp.petbeetools.com.br/?tel=5541999998888&frente=referidos';
+const LINK_SEM_FRENTE = 'https://wpp.petbeetools.com.br/?tel=5541999998888';
 const ZAP = { primaryLinkUrl: LINK };
 
 function entrada(parcial: Partial<PlanReferidosInput>): PlanReferidosInput {
@@ -211,4 +212,56 @@ test('a régua do Referidos nunca toca task de Vendas, nem no próprio card', ()
   );
 
   assert.deepEqual(ops.map((op) => op.kind), ['createTask']);
+});
+
+test('link da task do Referidos leva &frente=referidos, também no texto', () => {
+  const [op] = criacoes(computePlanReferidos(entrada({ funil: [cardDe({})] })));
+
+  assert.equal(op.data.whatsapp?.primaryLinkUrl, LINK);
+  assert.match(op.data.bodyV2?.markdown ?? '', /\?tel=5541999998888&frente=referidos\)/);
+});
+
+test('task aberta com o link antigo (sem a frente) é curada na reconciliação seguinte', () => {
+  const antigo = { primaryLinkUrl: LINK_SEM_FRENTE };
+  const toque = { id: 'a1', title: 'Referido D1 (ligação) — Indi Test', status: 'TODO', assigneeId: LUCAS, whatsapp: antigo };
+  const [op] = computePlanReferidos(entrada({ funil: [cardDe({ tarefas: [feito(0), toque] })] }));
+
+  assert.equal(op.kind, 'updateTask');
+  assert.deepEqual(op.kind === 'updateTask' ? op.data.whatsapp : null, {
+    primaryLinkLabel: '+55 41 99999-8888',
+    primaryLinkUrl: LINK,
+  });
+
+  // Confirmar Perdido: o link muda e o texto próprio da task continua.
+  const todos = [0, 1, 2, 4, 6, 10, 16].map((dia) => feito(dia));
+  const confirmar = { id: 'c1', title: 'Confirmar Perdido (Referidos) — Indi Test', status: 'TODO', assigneeId: LUCAS, whatsapp: antigo };
+  const [cura] = computePlanReferidos(entrada({ funil: [cardDe({ tarefas: [...todos, confirmar] })] }));
+  const data = cura.kind === 'updateTask' ? cura.data : {};
+
+  assert.deepEqual(data.whatsapp, { primaryLinkLabel: '+55 41 99999-8888', primaryLinkUrl: LINK });
+  assert.match(JSON.stringify(data.bodyV2), /nunca marca Perdido sozinho/);
+  assert.match(JSON.stringify(data.bodyV2), /frente=referidos/);
+
+  // Já com o link novo: nada a fazer.
+  assert.deepEqual(
+    computePlanReferidos(entrada({ funil: [cardDe({ tarefas: [feito(0), { ...toque, whatsapp: ZAP }] })] })),
+    [],
+  );
+});
+
+test('campo Funil: task nova do Referidos nasce com REFERIDOS; a aberta vazia é marcada', () => {
+  const [op] = criacoes(computePlanReferidos(entrada({ funil: [cardDe({})] })));
+
+  assert.equal(op.data.funnel, 'REFERIDOS');
+
+  const toque = { id: 'a1', title: 'Referido D1 (ligação) — Indi Test', status: 'TODO', assigneeId: LUCAS, whatsapp: { primaryLinkUrl: LINK_SEM_FRENTE }, funnel: null };
+  const ops = computePlanReferidos(entrada({ funil: [cardDe({ tarefas: [feito(0), toque] })] }));
+
+  // Link novo e funil na mesma op.
+  assert.equal(ops.length, 1);
+  assert.equal(ops[0].kind === 'updateTask' ? ops[0].data.funnel : null, 'REFERIDOS');
+  assert.equal(
+    ops[0].kind === 'updateTask' ? (ops[0].data.whatsapp as { primaryLinkUrl: string }).primaryLinkUrl : null,
+    LINK,
+  );
 });

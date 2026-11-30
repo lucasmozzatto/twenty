@@ -31,6 +31,8 @@ export type TaskDoFunil = {
   whatsapp?: { primaryLinkUrl?: string | null } | null;
   // Ausente (undefined) quando a leitura não trouxe o campo: aí não se cura.
   assigneeId?: string | null;
+  // Campo Funil da task (30/11/2026). Ausente quando não foi lido: aí não se cura.
+  funnel?: string | null;
 };
 
 export type OppDoFunil = {
@@ -48,6 +50,7 @@ export type TaskAberta = {
   title: string;
   targetOpportunityId: string | null;
   assigneeId?: string | null;
+  funnel?: string | null;
 };
 
 export type OppForaDoFunil = {
@@ -84,7 +87,45 @@ export type TaskCreateData = {
   assigneeId: string;
   whatsapp?: { primaryLinkLabel: string; primaryLinkUrl: string };
   bodyV2?: { markdown: string };
+  funnel?: FunilDaTask;
 };
+
+export type FunilDaTask = 'VENDAS' | 'REFERIDOS';
+
+// Campo Funil das tasks (30/11/2026, pedido do Lucas, para filtrar na aba Tarefas):
+// toda task criada pela régua leva o funil dela, e task aberta da régua lida com o
+// campo vazio (ou outro valor) ganha o funil, junto com a cura que já houver para ela.
+// Task que o plano apaga não é tocada.
+export function marcarFunil(
+  ops: PlanOp[],
+  funil: FunilDaTask,
+  abertasDaRegua: { id: string; funnel?: string | null }[],
+): PlanOp[] {
+  const apagadas = new Set(
+    ops.flatMap((op) => (op.kind === 'deleteTask' ? [op.taskId] : [])),
+  );
+  const saida: PlanOp[] = ops.map((op) =>
+    op.kind === 'createTask' ? { ...op, data: { ...op.data, funnel: funil } } : op,
+  );
+  const vistas = new Set<string>();
+
+  for (const task of abertasDaRegua) {
+    if (task.funnel === undefined || task.funnel === funil) continue;
+    if (apagadas.has(task.id) || vistas.has(task.id)) continue;
+    vistas.add(task.id);
+
+    const i = saida.findIndex((op) => op.kind === 'updateTask' && op.taskId === task.id);
+    const atual = saida[i];
+
+    if (atual && atual.kind === 'updateTask') {
+      saida[i] = { ...atual, data: { ...atual.data, funnel: funil } };
+    } else {
+      saida.push({ kind: 'updateTask', taskId: task.id, data: { funnel: funil } });
+    }
+  }
+
+  return saida;
+}
 
 export type PlanOp =
   | { kind: 'createTask'; oppId: string; data: TaskCreateData }
@@ -312,6 +353,30 @@ function linkDesatualizado(task: TaskDoFunil): boolean {
 }
 
 export function computePlan(input: PlanInput): PlanOp[] {
+  const { funil, abertas, perdidasSemMotivo } = input;
+  const idsPerdidas = new Set(perdidasSemMotivo.map((perdida) => perdida.id));
+  const abertasDeVendas = [
+    ...funil.flatMap((opp) =>
+      opp.tarefas.filter(
+        (t) =>
+          t.status !== 'DONE' &&
+          (PADRAO_FUP.test(t.title) ||
+            PADRAO_DECISAO.test(t.title) ||
+            PADRAO_FECHAMENTO.test(t.title)),
+      ),
+    ),
+    ...abertas.filter(
+      (t) =>
+        PADRAO_MOTIVO.test(t.title) &&
+        t.targetOpportunityId !== null &&
+        idsPerdidas.has(t.targetOpportunityId),
+    ),
+  ];
+
+  return marcarFunil(planoDeVendas(input), 'VENDAS', abertasDeVendas);
+}
+
+function planoDeVendas(input: PlanInput): PlanOp[] {
   const { agora, funil, abertas, perdidasSemMotivo, foraDoFunil } = input;
   const ops: PlanOp[] = [];
 

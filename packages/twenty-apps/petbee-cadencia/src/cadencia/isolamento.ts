@@ -22,6 +22,13 @@ const ehDoReferidos = (titulo: string): boolean => PADRAO_REFERIDOS.test(titulo)
 function motivoDeRecusa(op: PlanOp, regua: Regua, ctx: ContextoIsolamento): string | null {
   const querReferidos = regua === 'REFERIDOS';
 
+  // O campo Funil da task, quando a op o escreve, tem que ser o da própria régua.
+  if (op.kind === 'createTask' || op.kind === 'updateTask') {
+    const funil = (op.data as { funnel?: unknown }).funnel;
+
+    if (funil !== undefined && funil !== regua) return `funil "${String(funil)}" na régua ${regua}`;
+  }
+
   if (op.kind === 'createTask') {
     if (!ctx.cardsDaRegua.has(op.oppId)) return `card ${op.oppId} não é do funil ${regua}`;
     if (ehDoReferidos(op.data.title) !== querReferidos) {

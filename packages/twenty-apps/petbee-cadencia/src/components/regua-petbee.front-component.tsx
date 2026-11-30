@@ -15,8 +15,10 @@ import { REGUA_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/univer
 const WPP_URL = 'https://wpp.petbeetools.com.br/';
 
 // Abre a inbox já na conversa do lead (mesmo link que vai nas tasks).
-const linkDaConversa = (whatsapp: string) =>
-  `${WPP_URL}?tel=${whatsapp.replace(/\D/g, '')}`;
+// Card do Referidos abre a conversa na frente Referidos da inbox (30/11/2026); sem a
+// frente, a inbox procura só em Vendas. Mesmo link das tasks.
+const linkDaConversa = (whatsapp: string, funil?: string | null) =>
+  `${WPP_URL}?tel=${whatsapp.replace(/\D/g, '')}${funil === 'REFERIDOS' ? '&frente=referidos' : ''}`;
 
 const MOTIVOS: { valor: string; rotulo: string }[] = [
   { valor: 'PAROU_DE_RESPONDER', rotulo: 'Parou de responder' },
@@ -61,6 +63,7 @@ type Negocio = {
   fupNumero?: number | null;
   whatsapp?: string | null;
   motivoLost?: string | null;
+  funnel?: string | null;
   tarefas: TaskResumo[];
 };
 
@@ -113,12 +116,13 @@ async function carregarNegocio(id: string): Promise<Negocio | null> {
       fupNumero?: number | null;
       whatsapp?: string | null;
       motivoLost?: string | null;
+      funnel?: string | null;
       taskTargets?: {
         edges?: { node?: { task?: TaskResumo | null } | null }[];
       } | null;
     } | null;
   }>(
-    `query { opportunity(filter: {id: {eq: "${id}"}}) { id name stage fupNumero whatsapp motivoLost taskTargets { edges { node { task { id title status dueAt } } } } } }`,
+    `query { opportunity(filter: {id: {eq: "${id}"}}) { id name stage fupNumero whatsapp motivoLost funnel taskTargets { edges { node { task { id title status dueAt } } } } } }`,
   );
 
   const opp = dados.opportunity;
@@ -324,7 +328,7 @@ const ReguaPetbee = () => {
         </span>
         {negocio.whatsapp ? (
           <a
-            href={linkDaConversa(negocio.whatsapp)}
+            href={linkDaConversa(negocio.whatsapp, negocio.funnel)}
             target="_blank"
             rel="noreferrer"
             style={{ fontSize: '12px', color: cores.mel, textDecoration: 'none', fontWeight: 600 }}
