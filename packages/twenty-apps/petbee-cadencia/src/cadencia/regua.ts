@@ -25,6 +25,21 @@ export const TOQUES: Record<number, string> = {
 
 export const PADRAO_FUP = /^FUP (\d+|final) /;
 export const PADRAO_MOTIVO = /^Preencher motivo da perda — /;
+// A guarda "Preencher motivo da perda" só vale para card perdido a partir de 01/09/2026
+// (00h de São Paulo), quando a operação passou para o Twenty. Decisão do Lucas em
+// 30/11/2026: os 481 perdidos sem motivo de antes vieram assim da migração do Bitrix
+// (2024 a início de 2026) e entravam 50 por vez na lista dele, sem fim.
+export const INICIO_GUARDA_MOTIVO = '2026-09-01T03:00:00.000Z';
+
+// Card perdido antes do corte (pela data de fechamento) não ganha guarda de motivo.
+// Sem data, vale como antes: ganha.
+export function perdidoAntesDoCorte(closeDate: string | null | undefined): boolean {
+  if (!closeDate) return false;
+
+  const t = Date.parse(closeDate);
+
+  return !isNaN(t) && t < Date.parse(INICIO_GUARDA_MOTIVO);
+}
 // As duas decisões: a de Em negociação (depois da FUP 9) e a de Fechamento
 // (depois do toque 30). Título exato, para nunca pegar uma task manual.
 export const PADRAO_DECISAO = /^Decidir: (Break ou Perdido|Ganho, Break ou Perdido)\? — /;

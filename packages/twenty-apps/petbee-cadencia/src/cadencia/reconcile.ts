@@ -4,7 +4,13 @@
 // As chamadas usam GraphQL cru (fetch + token do app) em vez do cliente tipado:
 // o validador do twenty-client-sdk não enxerga o campo custom `whatsapp` da Task
 // aninhada via taskTargets, e estas queries são as mesmas já provadas no motor n8n.
-import { PADRAO_DECISAO, PADRAO_FECHAMENTO, PADRAO_FUP, PADRAO_MOTIVO } from './regua.ts';
+import {
+  INICIO_GUARDA_MOTIVO,
+  PADRAO_DECISAO,
+  PADRAO_FECHAMENTO,
+  PADRAO_FUP,
+  PADRAO_MOTIVO,
+} from './regua.ts';
 import { ETAPAS_DA_REGUA_REFERIDOS, PADRAO_REFERIDOS } from './regua-referidos.ts';
 import { computePlanReferidos, type OppReferido } from './plan-referidos.ts';
 import { separarPorIsolamento, type Recusada, type Regua } from './isolamento.ts';
@@ -195,16 +201,17 @@ async function carregarAbertas(): Promise<TaskAberta[]> {
   }));
 }
 
+// Perdidos sem motivo a partir de 01/09/2026 (INICIO_GUARDA_MOTIVO). Até 30/11/2026 a
+// leitura não tinha corte de data e parava em 50: os 481 perdidos sem motivo da
+// migração do Bitrix entravam 50 por vez na lista do Lucas. Agora é paginada e só
+// traz a operação no Twenty.
 async function carregarPerdidasSemMotivo(): Promise<
-  { id: string; name: string; ownerId?: string | null }[]
+  { id: string; name: string; ownerId?: string | null; closeDate?: string | null }[]
 > {
-  const dados = await gql<{
-    opportunities: Conexao<{ id: string; name: string; ownerId?: string | null }>;
-  }>(
-    'query { opportunities(filter: {funnel: {eq: "VENDAS"}, stage: {eq: "LOST"}, motivoLost: {is: NULL}}, first: 50) { edges { node { id name ownerId } } } }',
+  return paginar<{ id: string; name: string; ownerId?: string | null; closeDate?: string | null }>(
+    `query P($after: String) { opportunities(filter: {funnel: {eq: "VENDAS"}, stage: {eq: "LOST"}, motivoLost: {is: NULL}, closeDate: {gte: "${INICIO_GUARDA_MOTIVO}"}}, first: 100, after: $after) { pageInfo { hasNextPage endCursor } edges { node { id name ownerId closeDate } } } }`,
+    'opportunities',
   );
-
-  return nodesDe(dados.opportunities);
 }
 
 // Cards que são alvo de task gerenciada aberta mas não estão no funil vivo da régua
@@ -233,7 +240,7 @@ async function carregarForaDoFunil(
 
   for (let i = 0; i < ids.length; i += 100) {
     const dados = await gql<{ opportunities: Conexao<OppForaDoFunil> }>(
-      'query L($f: OpportunityFilterInput) { opportunities(filter: $f, first: 100) { edges { node { id stage motivoLost funnel } } } }',
+      'query L($f: OpportunityFilterInput) { opportunities(filter: $f, first: 100) { edges { node { id stage motivoLost funnel closeDate } } } }',
       { f: { id: { in: ids.slice(i, i + 100) } } },
     );
 

@@ -18,6 +18,7 @@ import {
   tituloFinalDe,
   tituloMotivoDe,
   horarioSP,
+  perdidoAntesDoCorte,
   VITORIA_WORKSPACE_MEMBER_ID,
   zapDe,
   type Zap,
@@ -59,6 +60,7 @@ export type OppForaDoFunil = {
   motivoLost?: string | null;
   // Ausente quando a leitura não trouxe o campo: aí só a etapa decide, como antes.
   funnel?: string | null;
+  closeDate?: string | null;
 };
 
 // O card saiu do funil Vendas (foi para o Referidos, por exemplo). Até 30/11/2026 a
@@ -72,7 +74,12 @@ export type PlanInput = {
   agora: Date;
   funil: OppDoFunil[];
   abertas: TaskAberta[];
-  perdidasSemMotivo: { id: string; name: string; ownerId?: string | null }[];
+  perdidasSemMotivo: {
+    id: string;
+    name: string;
+    ownerId?: string | null;
+    closeDate?: string | null;
+  }[];
   // Negócios (fora do funil vivo) que são alvo de alguma task gerenciada aberta, por id.
   foraDoFunil: Record<string, OppForaDoFunil>;
 };
@@ -545,6 +552,9 @@ function planoDeVendas(input: PlanInput): PlanOp[] {
   const donoDaPerdida: Record<string, string> = {};
 
   for (const perdida of perdidasSemMotivo) {
+    // Perdido antes de 01/09/2026 (histórico da migração) não ganha guarda.
+    if (perdidoAntesDoCorte(perdida.closeDate)) continue;
+
     const titulo = tituloMotivoDe(perdida.name);
 
     donoDaPerdida[perdida.id] = responsavelDe(perdida.ownerId);
@@ -567,7 +577,13 @@ function planoDeVendas(input: PlanInput): PlanOp[] {
     const opp = foraDoFunil[t.targetOpportunityId];
 
     if (!opp) continue;
-    if (opp.stage !== 'LOST' || opp.motivoLost || saiuDeVendas(opp) || vistosMotivo[t.title]) {
+    if (
+      opp.stage !== 'LOST' ||
+      opp.motivoLost ||
+      saiuDeVendas(opp) ||
+      perdidoAntesDoCorte(opp.closeDate) ||
+      vistosMotivo[t.title]
+    ) {
       ops.push({ kind: 'deleteTask', taskId: t.id });
     } else {
       vistosMotivo[t.title] = true;

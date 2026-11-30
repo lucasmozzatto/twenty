@@ -675,3 +675,34 @@ test('campo Funil: guarda de motivo aberta é marcada; task que o plano apaga n�
     { kind: 'updateTask', taskId: 'g1', data: { funnel: 'VENDAS' } },
   ]);
 });
+
+test('guarda de motivo: só para card perdido a partir de 01/09/2026', () => {
+  const antigo = { id: 'opp-a', name: 'Antigo', ownerId: 'm', closeDate: '2025-05-19T15:00:00.000Z' };
+  const novo = { id: 'opp-n', name: 'Novo', ownerId: 'm', closeDate: '2026-09-01T03:00:00.000Z' };
+  const criadas = criacoes(computePlan(entrada({ perdidasSemMotivo: [antigo, novo] })));
+
+  assert.deepEqual(criadas.map((op) => op.oppId), ['opp-n']);
+  // 31/08 às 23h59 de São Paulo ainda é antes do corte.
+  assert.deepEqual(
+    criacoes(computePlan(entrada({ perdidasSemMotivo: [{ ...novo, closeDate: '2026-09-01T02:59:00.000Z' }] }))),
+    [],
+  );
+});
+
+test('guarda de motivo aberta de card perdido antes do corte é apagada; a de depois fica', () => {
+  const ops = computePlan(
+    entrada({
+      perdidasSemMotivo: [{ id: 'opp-n', name: 'Novo', ownerId: 'm', closeDate: '2026-10-08T20:00:00.000Z' }],
+      abertas: [
+        { id: 'ga', title: 'Preencher motivo da perda — Antigo', targetOpportunityId: 'opp-a', assigneeId: 'm', funnel: 'VENDAS' },
+        { id: 'gn', title: 'Preencher motivo da perda — Novo', targetOpportunityId: 'opp-n', assigneeId: 'm', funnel: 'VENDAS' },
+      ],
+      foraDoFunil: {
+        'opp-a': { id: 'opp-a', stage: 'LOST', motivoLost: null, funnel: 'VENDAS', closeDate: '2025-05-19T15:00:00.000Z' },
+        'opp-n': { id: 'opp-n', stage: 'LOST', motivoLost: null, funnel: 'VENDAS', closeDate: '2026-10-08T20:00:00.000Z' },
+      },
+    }),
+  );
+
+  assert.deepEqual(ops, [{ kind: 'deleteTask', taskId: 'ga' }]);
+});
