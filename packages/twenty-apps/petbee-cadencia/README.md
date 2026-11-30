@@ -28,11 +28,34 @@ mesma régua, mesmas guardas, mesmo algoritmo de reconciliação.
   de responsável na reconciliação seguinte; concluída não é tocada.
 - **Perdido sem motivo**: task-guarda "Preencher motivo da perda" até o motivo entrar.
 - **Ganhou/Perdido/fora do funil**: tasks de régua abertas somem; manuais nunca são tocadas.
-- **Só o funil Vendas** (desde 30/09/2026): a régua, a guarda do motivo e a trava do
-  Perdido ignoram card de outro funil. O funil Referidos foi criado nesse dia pelo dono
-  do painel para indicações trabalhadas à parte; um card dele nunca ganha tarefa nem é
-  devolvido. Quando o evento não traz o campo funil, a trava pergunta ao CRM antes de
-  devolver.
+- **Régua de Vendas só no funil Vendas** (desde 30/09/2026): a régua, a guarda do motivo
+  e a trava do Perdido ignoram card de outro funil. Quando o evento não traz o campo
+  funil, a trava pergunta ao CRM antes de devolver. Desde 30/11/2026 a limpeza também
+  olha o funil: card que vai de Vendas para o Referidos sem mudar de etapa perde as tasks
+  de Vendas abertas (antes elas ficavam para sempre).
+- **Régua do Referidos** (30/11/2026, decisões do Lucas; desligada por padrão, ver
+  `CADENCIA_REFERIDOS`): só cards do funil REFERIDOS, isolada da de Vendas.
+  - 7 ligações contadas da chegada do indicado (criação do card): D0, D1, D2, D4, D6,
+    D10 e D16, todas às 17h de São Paulo. O D0 vence às 17h do dia da chegada, ou na hora
+    se o indicado chegou depois das 17h.
+  - Uma tarefa aberta por vez. Concluir cria a seguinte; quem atrasa reancora (o
+    próximo nunca vence antes do intervalo previsto contado da conclusão), então card
+    antigo não despeja os toques todos no mesmo dia.
+  - Depois do D16, "Confirmar Perdido", uma vez só. A vendedora move o card para Perdido
+    (a task some) ou conclui a task (não é perdido: a régua termina e nada renasce). O
+    app nunca move o card.
+  - Card em Break: sai da régua e ganha UMA tarefa "Retomar indicado", vencendo no
+    `proximoContato` do card (a inbox grava a data escolhida pela vendedora); sem data,
+    30 dias às 17h. Se a inbox muda a data, a tarefa acompanha.
+  - Responsável = dono do card (quem está com a conversa na inbox); sem dono, Lucas.
+  - Títulos exatos: `Referido D{dia} (ligação) — {nome}`,
+    `Confirmar Perdido (Referidos) — {nome}` e `Retomar indicado (Referidos) — {nome}`.
+  - **Isolamento**, em três camadas: (1) planos separados (`plan.ts` para Vendas,
+    `plan-referidos.ts` para o Referidos), cada um com padrões de título que o outro não
+    aceita; (2) trava antes de escrever (`isolamento.ts`): operação de uma régua em card
+    ou task da outra é recusada, logada e alertada; (3) blocos separados na
+    reconciliação: falha de leitura, cálculo ou escrita do Referidos não para Vendas.
+    Os testes provam que o plano de Vendas sai idêntico com e sem o Referidos no retrato.
 - **Autocura**: dedup de corrida, self-heal do link do WhatsApp (wa.me → inbox),
   fupNumero sincronizado, órfãs removidas. Vencimento editado à mão é respeitado.
 
@@ -41,12 +64,15 @@ mesma régua, mesmas guardas, mesmo algoritmo de reconciliação.
 ```
 src/cadencia/regua.ts      → régua pura (datas, títulos, padrões)   [testada]
 src/cadencia/plan.ts       → computePlan: estado desejado → ops     [testada]
+src/cadencia/regua-referidos.ts → régua do Referidos (datas, títulos, padrões) [testada]
+src/cadencia/plan-referidos.ts  → computePlanReferidos, separado do de Vendas  [testada]
+src/cadencia/isolamento.ts → trava: uma régua não escreve no funil da outra [testada]
 src/cadencia/reconcile.ts  → lê o CRM (CoreApiClient), executa o plano, alerta falha
 src/cadencia/rede.ts       → até 3 tentativas em falha passageira; causa real no alerta [testada]
 src/logic-functions/
   tick.ts                    → cron */5min (rede de segurança)
   on-opportunity-created.ts  → campainha: negócio novo
-  on-opportunity-updated.ts  → campainha: stage/fupNumero/motivo/whatsapp mudou
+  on-opportunity-updated.ts  → campainha: stage/fupNumero/motivo/whatsapp/funil/proximoContato mudou
   on-task-updated.ts         → campainha: status de task mudou (done → próxima FUP)
 ```
 
@@ -60,11 +86,15 @@ cron dá verdade.
 |---|---|---|
 | `CADENCIA_DRY_RUN` | `"true"` | **Modo sombra**: calcula e loga o plano, não escreve nada. Só vire `"false"` com o motor n8n desligado. |
 | `CADENCIA_ALERT_WEBHOOK_URL` | vazio | Webhook (Slack) avisado quando a reconciliação falha. |
+| `CADENCIA_REFERIDOS` | `"desligada"` | Régua do Referidos: `"desligada"` nem lê o funil; `"sombra"` calcula e loga (campo `referidos` do log) sem escrever; `"ligada"` escreve, se `CADENCIA_DRY_RUN` for `"false"`. Ligar: primeiro sombra por alguns dias, conferindo no log que as ops de Vendas não mudaram. |
+
+As leituras do CRM são paginadas (desde 30/11/2026). Antes paravam em 200 cards e 300
+tasks abertas sem aviso; passando disso, a guarda de motivo se duplicava.
 
 ## Testes
 
 ```bash
-yarn test        # testes do núcleo puro (datas da régua + plano + tentativas de rede)
+yarn test        # testes do núcleo puro (réguas de Vendas e Referidos, planos, isolamento, rede)
 ```
 
 ## Deploy (sempre pela VPS)

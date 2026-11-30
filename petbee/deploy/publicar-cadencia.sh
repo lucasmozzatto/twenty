@@ -49,7 +49,10 @@ docker run --rm \
     node --experimental-strip-types --test \
       src/cadencia/__tests__/regua.test.ts \
       src/cadencia/__tests__/plan.test.ts \
-      src/cadencia/__tests__/rede.test.ts | grep -E "^# (tests|pass|fail)"
+      src/cadencia/__tests__/rede.test.ts \
+      src/cadencia/__tests__/regua-referidos.test.ts \
+      src/cadencia/__tests__/plan-referidos.test.ts \
+      src/cadencia/__tests__/isolamento.test.ts | grep -E "^# (tests|pass|fail)"
 
     echo "→ apontando pro CRM…"
     yarn twenty remote:add --url https://crm.petbeetools.com.br \

@@ -54,7 +54,16 @@ export type OppForaDoFunil = {
   id: string;
   stage: string;
   motivoLost?: string | null;
+  // Ausente quando a leitura não trouxe o campo: aí só a etapa decide, como antes.
+  funnel?: string | null;
 };
+
+// O card saiu do funil Vendas (foi para o Referidos, por exemplo). Até 30/11/2026 a
+// limpeza só olhava a etapa, e um card que mudava de funil sem mudar de etapa ficava
+// com as tasks de Vendas abertas para sempre.
+function saiuDeVendas(opp: OppForaDoFunil): boolean {
+  return opp.funnel !== undefined && opp.funnel !== null && opp.funnel !== 'VENDAS';
+}
 
 export type PlanInput = {
   agora: Date;
@@ -144,7 +153,7 @@ export function responsavelDe(ownerId: string | null | undefined): string {
   return ownerId ?? VITORIA_WORKSPACE_MEMBER_ID;
 }
 
-function opCreate(
+export function opCreate(
   oppId: string,
   responsavel: string,
   titulo: string,
@@ -169,7 +178,7 @@ function opCreate(
 // dono do card, numa op só. Trocou o dono, as tasks abertas vão junto;
 // vencimento editado à mão continua respeitado. Task sem o campo assigneeId
 // na leitura não é tocada.
-function opCurar(task: TaskDoFunil, zap: Zap | null, responsavel: string): PlanOp | null {
+export function opCurar(task: TaskDoFunil, zap: Zap | null, responsavel: string): PlanOp | null {
   const data: Record<string, unknown> = {};
 
   if (zap && linkDesatualizado(task)) Object.assign(data, camposZap(zap));
@@ -461,7 +470,7 @@ export function computePlan(input: PlanInput): PlanOp[] {
     const opp = foraDoFunil[t.targetOpportunityId];
 
     if (!opp) continue;
-    if (!ETAPAS_DO_FUNIL_VIVO.includes(opp.stage)) {
+    if (!ETAPAS_DO_FUNIL_VIVO.includes(opp.stage) || saiuDeVendas(opp)) {
       ops.push({ kind: 'deleteTask', taskId: t.id });
     }
   }
@@ -493,7 +502,7 @@ export function computePlan(input: PlanInput): PlanOp[] {
     const opp = foraDoFunil[t.targetOpportunityId];
 
     if (!opp) continue;
-    if (opp.stage !== 'LOST' || opp.motivoLost || vistosMotivo[t.title]) {
+    if (opp.stage !== 'LOST' || opp.motivoLost || saiuDeVendas(opp) || vistosMotivo[t.title]) {
       ops.push({ kind: 'deleteTask', taskId: t.id });
     } else {
       vistosMotivo[t.title] = true;
