@@ -132,7 +132,15 @@ export function numeroFechamentoDe(titulo: string): number | null {
 export type Zap = { label: string; url: string; markdown: string };
 
 // Dados de WhatsApp do negócio, prontos pros campos da task. null quando não há número usável.
-export function zapDe(whatsappBruto: string | null | undefined): Zap | null {
+// `frente` (30/11/2026): a inbox tem uma frente por funil, e um link sem frente procura a
+// conversa só em Vendas. As tasks do Referidos levam `&frente=referidos`; as de Vendas
+// continuam sem o parâmetro, byte a byte como antes.
+export type Frente = 'referidos';
+
+export function zapDe(
+  whatsappBruto: string | null | undefined,
+  frente?: Frente,
+): Zap | null {
   const bruto = String(whatsappBruto ?? '').trim();
 
   if (!bruto) return null;
@@ -144,7 +152,7 @@ export function zapDe(whatsappBruto: string | null | undefined): Zap | null {
   // Link FUNDO: abre a inbox JÁ na conversa do lead, em vez da tela inicial. O
   // resolvedor do wpp tolera com/sem DDI e com/sem o 9º dígito, então o número
   // cru do CRM serve como está.
-  const url = `${WPP_URL}?tel=${digitos}`;
+  const url = `${WPP_URL}?tel=${digitos}${frente ? `&frente=${frente}` : ''}`;
 
   return {
     label: bruto,

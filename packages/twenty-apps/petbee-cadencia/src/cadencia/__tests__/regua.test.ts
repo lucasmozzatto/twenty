@@ -118,3 +118,19 @@ test('título do toque de Fechamento e leitura do número', () => {
   assert.equal(PADRAO_DECISAO.test('Decidir: Break ou Perdido? — Luc Test'), true);
   assert.equal(PADRAO_DECISAO.test('Decidir: o que fazer com o cliente'), false);
 });
+
+test('link da inbox: Vendas sem frente (igual a antes), Referidos com &frente=referidos', () => {
+  const vendas = zapDe('+55 41 99999-8888');
+  const referidos = zapDe('+55 41 99999-8888', 'referidos');
+
+  assert.deepEqual(vendas, {
+    label: '+55 41 99999-8888',
+    url: 'https://wpp.petbeetools.com.br/?tel=5541999998888',
+    markdown: '**WhatsApp:** +55 41 99999-8888 — [abrir conversa](https://wpp.petbeetools.com.br/?tel=5541999998888)',
+  });
+  assert.equal(referidos?.url, 'https://wpp.petbeetools.com.br/?tel=5541999998888&frente=referidos');
+  assert.equal(
+    referidos?.markdown,
+    '**WhatsApp:** +55 41 99999-8888 — [abrir conversa](https://wpp.petbeetools.com.br/?tel=5541999998888&frente=referidos)',
+  );
+});

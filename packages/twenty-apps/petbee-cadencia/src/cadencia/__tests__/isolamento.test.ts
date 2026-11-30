@@ -117,3 +117,14 @@ test('com as duas réguas juntas, a trava não recusa nada: cada uma fica no seu
   assert.deepEqual(separarPorIsolamento(opsVendas, 'VENDAS', ctx(titulos, ['v1', 'v2'])).recusadas, []);
   assert.deepEqual(separarPorIsolamento(opsReferidos, 'REFERIDOS', ctx(titulos, ['r1', 'r2'])).recusadas, []);
 });
+
+test('nenhuma task de Vendas leva a frente do Referidos, e toda task do Referidos leva', () => {
+  const opsVendas = computePlan({ agora: AGORA, funil: vendas, abertas: [], perdidasSemMotivo: [], foraDoFunil: {} });
+  const opsReferidos = computePlanReferidos({ agora: AGORA, funil: referidos, abertas: [], foraDoFunil: {} });
+  const links = (ops: PlanOp[]) =>
+    ops.flatMap((op) => (op.kind === 'createTask' && op.data.whatsapp ? [op.data.whatsapp.primaryLinkUrl] : []));
+
+  assert.ok(links(opsVendas).length > 0 && links(opsReferidos).length > 0);
+  assert.ok(links(opsVendas).every((url) => !url.includes('frente=')));
+  assert.ok(links(opsReferidos).every((url) => url.endsWith('&frente=referidos')));
+});

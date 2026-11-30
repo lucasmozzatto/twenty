@@ -23,7 +23,6 @@ import {
 import { zapDe, type Zap } from './regua.ts';
 import {
   opCreate,
-  opCurar,
   type OppForaDoFunil,
   type PlanOp,
   type TaskAberta,
@@ -63,6 +62,29 @@ function markdownConfirmar(zap: Zap | null): string {
   return zap ? `${corpo}\n\n${zap.markdown}` : corpo;
 }
 
+// Cura da task aberta do Referidos: link e responsável. Compara o link EXATO com o
+// esperado, e não só "tem ?tel=" como a cura de Vendas (opCurar), para as tasks que
+// nasceram antes do `&frente=referidos` ganharem o link novo na reconciliação seguinte.
+// A mensagem da task é refeita junto, com o texto próprio quando ela tem um.
+function curar(
+  task: TaskDoFunil,
+  zap: Zap | null,
+  responsavel: string,
+  markdown?: string,
+): PlanOp | null {
+  const data: Record<string, unknown> = {};
+
+  if (zap && task.whatsapp?.primaryLinkUrl !== zap.url) {
+    data.whatsapp = { primaryLinkLabel: zap.label, primaryLinkUrl: zap.url };
+    data.bodyV2 = { markdown: markdown ?? zap.markdown };
+  }
+  if (task.assigneeId !== undefined && task.assigneeId !== responsavel) {
+    data.assigneeId = responsavel;
+  }
+
+  return Object.keys(data).length ? { kind: 'updateTask', taskId: task.id, data } : null;
+}
+
 const apagar = (task: TaskDoFunil): PlanOp => ({ kind: 'deleteTask', taskId: task.id });
 
 function planoAberto(
@@ -99,7 +121,7 @@ function planoAberto(
   }
 
   if (proximo !== null && toqueAberto) {
-    const cura = opCurar(toqueAberto, zap, responsavel);
+    const cura = curar(toqueAberto, zap, responsavel);
 
     if (cura) ops.push(cura);
   } else if (proximo !== null) {
@@ -130,7 +152,7 @@ function planoAberto(
   }
 
   if (proximo === null && confirmarAberto) {
-    const cura = opCurar(confirmarAberto, zap, responsavel);
+    const cura = curar(confirmarAberto, zap, responsavel, markdownConfirmar(zap));
 
     if (cura) ops.push(cura);
   } else if (
@@ -183,7 +205,7 @@ function planoBreak(
 
     if (alvo !== null && !mesmaData(aberta)) data.dueAt = alvo;
 
-    const cura = opCurar(aberta, zap, responsavel);
+    const cura = curar(aberta, zap, responsavel);
 
     if (cura && cura.kind === 'updateTask') Object.assign(data, cura.data);
     if (Object.keys(data).length) ops.push({ kind: 'updateTask', taskId: aberta.id, data });
@@ -235,7 +257,7 @@ export function computePlanReferidos(input: PlanReferidosInput): PlanOp[] {
       tarefas.push(t);
     }
 
-    const zap = zapDe(opp.whatsapp);
+    const zap = zapDe(opp.whatsapp, 'referidos');
     const responsavel = responsavelReferidoDe(opp.ownerId);
 
     if (ETAPAS_ABERTAS_REFERIDOS.includes(opp.stage)) {
