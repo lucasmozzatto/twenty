@@ -128,3 +128,25 @@ test('nenhuma task de Vendas leva a frente do Referidos, e toda task do Referido
   assert.ok(links(opsVendas).every((url) => !url.includes('frente=')));
   assert.ok(links(opsReferidos).every((url) => url.endsWith('&frente=referidos')));
 });
+
+test('trava: uma régua não escreve o funil da outra no campo da task', () => {
+  const c = ctx({ fup: 'FUP 2 (ligação, ~1h30 depois) — A' }, ['v1']);
+  const ops: PlanOp[] = [
+    { kind: 'updateTask', taskId: 'fup', data: { funnel: 'REFERIDOS' } },
+    { kind: 'createTask', oppId: 'v1', data: { title: 'FUP 1 (mensagem, abordar agora) — A', status: 'TODO', dueAt: AGORA.toISOString(), assigneeId: 'm', funnel: 'REFERIDOS' } },
+    { kind: 'updateTask', taskId: 'fup', data: { funnel: 'VENDAS' } },
+  ];
+  const { aceitas, recusadas } = separarPorIsolamento(ops, 'VENDAS', c);
+
+  assert.equal(recusadas.length, 2);
+  assert.deepEqual(aceitas, [{ kind: 'updateTask', taskId: 'fup', data: { funnel: 'VENDAS' } }]);
+});
+
+test('com as duas réguas, cada task criada leva o funil da sua régua', () => {
+  const opsVendas = computePlan({ agora: AGORA, funil: vendas, abertas: [], perdidasSemMotivo: [], foraDoFunil: {} });
+  const opsReferidos = computePlanReferidos({ agora: AGORA, funil: referidos, abertas: [], foraDoFunil: {} });
+  const funis = (ops: PlanOp[]) => ops.flatMap((op) => (op.kind === 'createTask' ? [op.data.funnel] : []));
+
+  assert.ok(funis(opsVendas).length > 0 && funis(opsVendas).every((f) => f === 'VENDAS'));
+  assert.ok(funis(opsReferidos).length > 0 && funis(opsReferidos).every((f) => f === 'REFERIDOS'));
+});

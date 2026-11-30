@@ -110,7 +110,7 @@ const GERENCIADA = (titulo: string): boolean =>
   PADRAO_MOTIVO.test(titulo) ||
   PADRAO_FECHAMENTO.test(titulo);
 
-const CAMPOS_DA_TASK = 'id title status dueAt assigneeId whatsapp { primaryLinkUrl }';
+const CAMPOS_DA_TASK = 'id title status dueAt assigneeId funnel whatsapp { primaryLinkUrl }';
 
 async function carregarFunil(): Promise<OppDoFunil[]> {
   const cards = await paginar<{
@@ -178,9 +178,10 @@ async function carregarAbertas(): Promise<TaskAberta[]> {
     id: string;
     title: string;
     assigneeId?: string | null;
+    funnel?: string | null;
     taskTargets: Conexao<{ targetOpportunityId: string | null }>;
   }>(
-    'query T($after: String) { tasks(filter: {status: {eq: "TODO"}}, first: 200, after: $after) { pageInfo { hasNextPage endCursor } edges { node { id title assigneeId taskTargets { edges { node { targetOpportunityId } } } } } } }',
+    'query T($after: String) { tasks(filter: {status: {eq: "TODO"}}, first: 200, after: $after) { pageInfo { hasNextPage endCursor } edges { node { id title assigneeId funnel taskTargets { edges { node { targetOpportunityId } } } } } } }',
     'tasks',
   );
 
@@ -188,6 +189,7 @@ async function carregarAbertas(): Promise<TaskAberta[]> {
     id: task.id,
     title: task.title,
     assigneeId: task.assigneeId,
+    funnel: task.funnel,
     targetOpportunityId:
       nodesDe(task.taskTargets)[0]?.targetOpportunityId ?? null,
   }));

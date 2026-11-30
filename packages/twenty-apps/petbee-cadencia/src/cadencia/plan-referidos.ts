@@ -22,6 +22,7 @@ import {
 } from './regua-referidos.ts';
 import { zapDe, type Zap } from './regua.ts';
 import {
+  marcarFunil,
   opCreate,
   type OppForaDoFunil,
   type PlanOp,
@@ -235,6 +236,14 @@ function planoBreak(
 }
 
 export function computePlanReferidos(input: PlanReferidosInput): PlanOp[] {
+  const abertasDoReferidos = input.funil.flatMap((opp) =>
+    opp.tarefas.filter((t) => t.status !== 'DONE' && PADRAO_REFERIDOS.test(t.title)),
+  );
+
+  return marcarFunil(planoDoReferidos(input), 'REFERIDOS', abertasDoReferidos);
+}
+
+function planoDoReferidos(input: PlanReferidosInput): PlanOp[] {
   const { agora, funil, abertas, foraDoFunil } = input;
   const ops: PlanOp[] = [];
 

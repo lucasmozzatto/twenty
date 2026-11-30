@@ -248,3 +248,20 @@ test('task aberta com o link antigo (sem a frente) é curada na reconciliação 
     [],
   );
 });
+
+test('campo Funil: task nova do Referidos nasce com REFERIDOS; a aberta vazia é marcada', () => {
+  const [op] = criacoes(computePlanReferidos(entrada({ funil: [cardDe({})] })));
+
+  assert.equal(op.data.funnel, 'REFERIDOS');
+
+  const toque = { id: 'a1', title: 'Referido D1 (ligação) — Indi Test', status: 'TODO', assigneeId: LUCAS, whatsapp: { primaryLinkUrl: LINK_SEM_FRENTE }, funnel: null };
+  const ops = computePlanReferidos(entrada({ funil: [cardDe({ tarefas: [feito(0), toque] })] }));
+
+  // Link novo e funil na mesma op.
+  assert.equal(ops.length, 1);
+  assert.equal(ops[0].kind === 'updateTask' ? ops[0].data.funnel : null, 'REFERIDOS');
+  assert.equal(
+    ops[0].kind === 'updateTask' ? (ops[0].data.whatsapp as { primaryLinkUrl: string }).primaryLinkUrl : null,
+    LINK,
+  );
+});

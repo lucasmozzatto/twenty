@@ -61,6 +61,12 @@ mesma régua, mesmas guardas, mesmo algoritmo de reconciliação.
     ou task da outra é recusada, logada e alertada; (3) blocos separados na
     reconciliação: falha de leitura, cálculo ou escrita do Referidos não para Vendas.
     Os testes provam que o plano de Vendas sai idêntico com e sem o Referidos no retrato.
+- **Campo Funil na task** (30/11/2026, pedido do Lucas, para filtrar a aba Tarefas):
+  campo `funnel` (rótulo "Funil", opções Vendas e Referidos, mesmos valores do negócio),
+  criado pelo próprio app (`src/fields/task-funnel.field.ts`). Toda task que a régua cria
+  leva o funil dela; task aberta da régua com o campo vazio ganha o valor na reconciliação
+  seguinte (`marcarFunil`, em `plan.ts`). Tasks concluídas antes disso e tasks criadas à
+  mão ficam vazias. A trava de isolamento recusa uma régua escrevendo o funil da outra.
 - **Autocura**: dedup de corrida, self-heal do link do WhatsApp (wa.me → inbox),
   fupNumero sincronizado, órfãs removidas. Vencimento editado à mão é respeitado.
 
