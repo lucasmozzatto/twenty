@@ -27,6 +27,9 @@ mesma régua, mesmas guardas, mesmo algoritmo de reconciliação.
   para nenhuma task ficar sem responsável. Trocou o dono, as tasks abertas do card mudam
   de responsável na reconciliação seguinte; concluída não é tocada.
 - **Perdido sem motivo**: task-guarda "Preencher motivo da perda" até o motivo entrar.
+  Só para card perdido a partir de 01/09/2026, quando a operação passou para o Twenty
+  (decisão do Lucas, 30/11/2026). Os 481 perdidos sem motivo de antes vieram assim da
+  migração do Bitrix e entravam 50 por vez na lista dele; a leitura agora é paginada.
 - **Ganhou/Perdido/fora do funil**: tasks de régua abertas somem; manuais nunca são tocadas.
 - **Régua de Vendas só no funil Vendas** (desde 30/09/2026): a régua, a guarda do motivo
   e a trava do Perdido ignoram card de outro funil. Quando o evento não traz o campo

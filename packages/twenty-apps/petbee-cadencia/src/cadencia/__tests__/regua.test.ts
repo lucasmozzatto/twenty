@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   horarioSP,
   numeroFechamentoDe,
+  perdidoAntesDoCorte,
   PADRAO_DECISAO,
   proximas,
   proximoHorarioFechamento,
@@ -133,4 +134,11 @@ test('link da inbox: Vendas sem frente (igual a antes), Referidos com &frente=re
     referidos?.markdown,
     '**WhatsApp:** +55 41 99999-8888 — [abrir conversa](https://wpp.petbeetools.com.br/?tel=5541999998888&frente=referidos)',
   );
+});
+
+test('corte da guarda de motivo: 01/09/2026 00h de São Paulo', () => {
+  assert.equal(perdidoAntesDoCorte('2026-09-01T02:59:59.000Z'), true);
+  assert.equal(perdidoAntesDoCorte('2026-09-01T03:00:00.000Z'), false);
+  assert.equal(perdidoAntesDoCorte('2024-09-11T12:00:00.000Z'), true);
+  assert.equal(perdidoAntesDoCorte(null), false);
 });
