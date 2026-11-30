@@ -6,6 +6,7 @@ import {
   APP_DISPLAY_NAME,
   APPLICATION_UNIVERSAL_IDENTIFIER,
   DRY_RUN_VARIABLE_UNIVERSAL_IDENTIFIER,
+  REFERIDOS_VARIABLE_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 
 export default defineApplication({
@@ -20,6 +21,15 @@ export default defineApplication({
       description:
         'Modo sombra: "true" calcula e loga o plano sem escrever; "false" executa as operações no CRM.',
       value: 'true',
+      isSecret: false,
+    },
+    // Régua do funil Referidos (30/11/2026): "desligada" não lê o funil; "sombra"
+    // calcula e loga sem escrever; "ligada" escreve (se CADENCIA_DRY_RUN for "false").
+    CADENCIA_REFERIDOS: {
+      universalIdentifier: REFERIDOS_VARIABLE_UNIVERSAL_IDENTIFIER,
+      description:
+        'Régua do Referidos: "desligada" (padrão), "sombra" (só loga o plano) ou "ligada".',
+      value: 'desligada',
       isSecret: false,
     },
     // Segredo não carrega valor no código: preencher em Settings → Applications

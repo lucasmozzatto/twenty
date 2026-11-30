@@ -50,7 +50,9 @@ export default defineLogicFunction({
   timeoutSeconds: 120,
   databaseEventTriggerSettings: {
     eventName: 'opportunity.updated',
-    updatedFields: ['stage', 'fupNumero', 'motivoLost', 'whatsapp'],
+    // funnel: card que muda de funil limpa as tasks da régua antiga na hora.
+    // proximoContato: a data de retomar do Break do Referidos.
+    updatedFields: ['stage', 'fupNumero', 'motivoLost', 'whatsapp', 'funnel', 'proximoContato'],
   },
   handler,
 });

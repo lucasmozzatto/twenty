@@ -598,3 +598,34 @@ test('Fechamento: duplicata do mesmo toque com rótulo diferente é removida', (
 
   assert.deepEqual(computePlan(entrada({ funil: [opp] })), [{ kind: 'deleteTask', taskId: 'b' }]);
 });
+
+test('card que foi de Vendas para o Referidos sem mudar de etapa: FUP aberta e guarda de motivo somem', () => {
+  const ops = computePlan(
+    entrada({
+      abertas: [
+        { id: 'fx', title: 'FUP 3 (mensagem + ligação, manhã) — Luc Test', targetOpportunityId: 'opp-r' },
+        { id: 'mx', title: 'Preencher motivo da perda — Luc Test', targetOpportunityId: 'opp-l' },
+      ],
+      foraDoFunil: {
+        'opp-r': { id: 'opp-r', stage: 'EM_NEGOCIACAO', funnel: 'REFERIDOS' },
+        'opp-l': { id: 'opp-l', stage: 'LOST', motivoLost: null, funnel: 'REFERIDOS' },
+      },
+    }),
+  );
+
+  assert.deepEqual(ops, [
+    { kind: 'deleteTask', taskId: 'fx' },
+    { kind: 'deleteTask', taskId: 'mx' },
+  ]);
+});
+
+test('leitura sem o campo funil: a limpeza segue só pela etapa, como antes', () => {
+  const ops = computePlan(
+    entrada({
+      abertas: [{ id: 'fx', title: 'FUP 3 (mensagem + ligação, manhã) — Luc Test', targetOpportunityId: 'opp-r' }],
+      foraDoFunil: { 'opp-r': { id: 'opp-r', stage: 'EM_NEGOCIACAO' } },
+    }),
+  );
+
+  assert.deepEqual(ops, []);
+});

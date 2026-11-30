@@ -128,7 +128,9 @@ async function carregarNegocio(id: string): Promise<Negocio | null> {
   const tarefas = (opp.taskTargets?.edges ?? [])
     .map((edge) => edge?.node?.task)
     .filter((task): task is TaskResumo => Boolean(task))
-    .filter((task) => /^(FUP |Fechamento \d+\/|Decidir: |Preencher motivo)/.test(task.title));
+    .filter((task) =>
+      /^(FUP |Fechamento \d+\/|Decidir: |Preencher motivo|Referido D\d+ |Confirmar Perdido \(Referidos\)|Retomar indicado \(Referidos\))/.test(task.title),
+    );
 
   return { ...opp, tarefas };
 }
@@ -299,6 +301,9 @@ const ReguaPetbee = () => {
   const feitasFechamento = negocio.tarefas.filter(
     (t) => t.status === 'DONE' && /^Fechamento \d+\//.test(t.title),
   ).length;
+  const feitasReferidos = negocio.tarefas.filter(
+    (t) => t.status === 'DONE' && /^Referido D\d+ /.test(t.title),
+  ).length;
   const emJogo = negocio.stage === 'EM_NEGOCIACAO' || negocio.stage === 'BREAK' || negocio.stage === 'FECHAMENTO';
 
   return (
@@ -342,7 +347,12 @@ const ReguaPetbee = () => {
           ✓ Fechamento: {feitasFechamento} de 30 toques feitos
         </div>
       ) : null}
-      {feitas.length === 0 && feitasFechamento === 0 ? (
+      {feitasReferidos > 0 ? (
+        <div style={{ marginBottom: '10px', color: cores.verde, fontSize: '12px' }}>
+          ✓ Referidos: {feitasReferidos} de 7 ligações feitas
+        </div>
+      ) : null}
+      {feitas.length === 0 && feitasFechamento === 0 && feitasReferidos === 0 ? (
         <div style={{ marginBottom: '10px', color: cores.suave, fontSize: '12px' }}>
           Nenhum toque concluído ainda.
         </div>
