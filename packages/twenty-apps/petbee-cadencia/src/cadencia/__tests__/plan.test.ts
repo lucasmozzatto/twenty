@@ -305,7 +305,7 @@ test('Perdido sem motivo ganha a guarda; com motivo preenchido a guarda cai', ()
         { id: 'g', title: 'Preencher motivo da perda — Fulano', targetOpportunityId: 'opp-lost' },
       ],
       foraDoFunil: {
-        'opp-lost': { id: 'opp-lost', stage: 'LOST', motivoLost: 'SEM_ORCAMENTO' },
+        'opp-lost': { id: 'opp-lost', stage: 'LOST', motivoLost: 'BUDGET_FORA_DO_ORCAMENTO' },
       },
     }),
   );
