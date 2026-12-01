@@ -10,6 +10,9 @@ import {
   useSelectedRecordIds,
 } from 'twenty-sdk/front-component';
 
+// Os motivos do botão Perdido moram num módulo puro, para o teste travar os valores
+// contra a lista oficial do CRM (o valor é gravado no card; valor velho é recusado).
+import { MOTIVOS } from 'src/cadencia/motivos-perda';
 import { REGUA_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 
 const WPP_URL = 'https://wpp.petbeetools.com.br/';
@@ -19,25 +22,6 @@ const WPP_URL = 'https://wpp.petbeetools.com.br/';
 // frente, a inbox procura só em Vendas. Mesmo link das tasks.
 const linkDaConversa = (whatsapp: string, funil?: string | null) =>
   `${WPP_URL}?tel=${whatsapp.replace(/\D/g, '')}${funil === 'REFERIDOS' ? '&frente=referidos' : ''}`;
-
-const MOTIVOS: { valor: string; rotulo: string }[] = [
-  { valor: 'PAROU_DE_RESPONDER', rotulo: 'Parou de responder' },
-  { valor: 'NAO_GOSTOU_SEM_INTERESSE', rotulo: 'Não gostou / sem interesse' },
-  { valor: 'BUDGET_FORA_DO_ORCAMENTO', rotulo: 'Fora do orçamento' },
-  { valor: 'TIMING_VAI_FECHAR_PRA_FRENTE', rotulo: 'Timing — fecha mais pra frente' },
-  { valor: 'CONCORRENTE', rotulo: 'Fechou com concorrente' },
-  { valor: 'SEM_INTERESSE_JA_TEM_PLANO_OT', rotulo: 'Já tem outro plano' },
-  { valor: 'FALTA_DE_COBERTURA_ESPECIFICA', rotulo: 'Falta de cobertura específica' },
-  { valor: 'FORMA_DE_PAGAMENTO', rotulo: 'Forma de pagamento' },
-  { valor: 'CLINICA', rotulo: 'Preferiu clínica' },
-  { valor: 'PET_10', rotulo: 'Pet acima da idade (10+)' },
-  { valor: 'JA_E_CLIENTE_FECHOU_COM_OUTRO_NOME', rotulo: 'Já é cliente / outro nome' },
-  { valor: 'FALTA_DE_RETORNO_QF', rotulo: 'Falta de retorno (qualificação)' },
-  { valor: 'REGIAO_NAO_ATENDIDA_QF', rotulo: 'Região não atendida' },
-  { valor: 'PET_DESQUALIFICADO_QF', rotulo: 'Pet desqualificado' },
-  { valor: 'LEAD_DESQUALIFICADO_QF', rotulo: 'Lead desqualificado' },
-  { valor: 'NUMERO_INVALIDO_QF', rotulo: 'Número inválido' },
-];
 
 const ETAPAS: Record<string, string> = {
   NOVO_LEAD: 'Novo Lead',

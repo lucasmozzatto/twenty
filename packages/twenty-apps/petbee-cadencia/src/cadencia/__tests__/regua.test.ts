@@ -12,6 +12,7 @@ import {
   tituloFechamentoDe,
   zapDe,
 } from '../regua.ts';
+import { MOTIVOS, MOTIVOS_DO_CRM } from '../motivos-perda.ts';
 
 // 2026-08-19 10:00 em São Paulo (13:00 UTC).
 const MANHA_SP = new Date('2026-08-19T13:00:00.000Z');
@@ -141,4 +142,35 @@ test('corte da guarda de motivo: 01/09/2026 00h de São Paulo', () => {
   assert.equal(perdidoAntesDoCorte('2026-09-01T03:00:00.000Z'), false);
   assert.equal(perdidoAntesDoCorte('2024-09-11T12:00:00.000Z'), true);
   assert.equal(perdidoAntesDoCorte(null), false);
+});
+
+// Motivos do botão Perdido do painel Régua Petbee (src/cadencia/motivos-perda.ts).
+
+const valoresDaRegua = MOTIVOS.map((m) => m.valor as string);
+const oficiais = new Set<string>(MOTIVOS_DO_CRM);
+
+test('motivos: todo valor da régua existe no CRM (valor velho é recusado ao salvar)', () => {
+  const fora = valoresDaRegua.filter((valor) => !oficiais.has(valor));
+
+  assert.deepEqual(fora, []);
+});
+
+test('motivos: a régua oferece todas as opções do CRM, sem repetir', () => {
+  assert.equal(new Set(valoresDaRegua).size, valoresDaRegua.length);
+  assert.deepEqual([...valoresDaRegua].sort(), [...MOTIVOS_DO_CRM].sort());
+});
+
+test('motivos: os valores renomeados em 08/10/2026 não voltam', () => {
+  const todos = new Set<string>([...valoresDaRegua, ...MOTIVOS_DO_CRM]);
+
+  for (const velho of ['CONCORRENTE', 'PET_10', 'PET_DESQUALIFICADO_QF']) {
+    assert.equal(todos.has(velho), false, `${velho} não existe mais no CRM`);
+  }
+});
+
+test('motivos: todo motivo tem rótulo para o vendedor', () => {
+  assert.deepEqual(
+    MOTIVOS.filter((m) => m.rotulo.trim() === '').map((m) => m.valor),
+    [],
+  );
 });
