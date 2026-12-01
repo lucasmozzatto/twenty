@@ -88,13 +88,15 @@ export const ETAPAS_EM_NEGOCIACAO = ['EM_NEGOCIACAO', 'FECHAMENTO'];
 // "já é cliente" ficam fora: ali nunca houve contato. Os do pet também ficam
 // fora, como o antigo "Pet 10+": "Pet doente/desqualificado" é a saída da
 // qualificação, e em "Pet faleceu" o lead saiu por causa do pet, não da venda.
+// "Clínica" saiu em 01/12/2026, decisão do dono do painel: a inbox grava esse
+// motivo quando uma clínica quer ser parceira (credenciamento), e clínica
+// parceira não é lead que se perdeu.
 export const MOTIVOS_COM_CONVERSA: readonly string[] = [
   'BUDGET_FORA_DO_ORCAMENTO',
   'CONCORRENTE_JA_TEM_PLANO',
   'NAO_GOSTOU_SEM_INTERESSE',
   'TIMING_VAI_FECHAR_PRA_FRENTE',
   'FALTA_DE_COBERTURA_ESPECIFICA',
-  'CLINICA',
   'PAROU_DE_RESPONDER',
   'FORMA_DE_PAGAMENTO',
   'SEM_INTERESSE_JA_TEM_PLANO_OT',
