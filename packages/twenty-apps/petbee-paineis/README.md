@@ -724,6 +724,12 @@ resto quando sair a primeira venda de indicado.
   `rotulos.ts`, com os rótulos copiados do CRM como estão, a mesma regra da inbox. Mudou
   um motivo no CRM, mude lá; o typecheck recusa um valor de "com conversa" que não esteja
   na lista. Nenhuma coluna da tabela por vendedor usa o motivo.
+- **"Clínica" não conta em "Perdidos com contato real"** desde 01/12/2026, por decisão do
+  dono do painel. A inbox grava esse motivo na saída automática de credenciamento, quando
+  quem escreve é uma clínica que quer ser parceira, e isso não é lead perdido. O rótulo
+  antigo do painel ("Preferiu clínica") escondia isso. Efeito no cartão, medido no dia:
+  novembro/2026 foi de 163 para 142 e outubro de 223 para 209. As tabelas de perdas
+  continuam mostrando "Clínica" como linha própria, sem mudança.
 
 ### Do tempo dos gráficos nativos
 
