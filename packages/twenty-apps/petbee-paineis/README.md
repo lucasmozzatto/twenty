@@ -714,6 +714,16 @@ resto quando sair a primeira venda de indicado.
   e fica num lugar só, em `periodo.ts`.
 - **Data em texto `AAAA-MM-DD`, nunca objeto `Date`** nas contas de período: `Date` usa o
   fuso de quem está olhando e erra o dia.
+- **Renomear um motivo de perda no CRM troca o valor guardado**, não só o texto. Em
+  08/10/2026 o time renomeou "Concorrente" para "Concorrente/Já tem plano" (valor
+  `CONCORRENTE_JA_TEM_PLANO`) e "Pet desqualificado - QF" para "Pet doente/desqualificado";
+  "Pet 10+" saiu, e hoje existe também "Pet faleceu". O painel seguiu procurando o valor velho
+  até 01/12/2026: o cartão "Perdidos com contato real" deixou de contar essas perdas
+  (novembro/2026 mostrava 153 em vez de 163) e, com a comparação ligada, o "antes" dele
+  falhava inteiro, porque o CRM recusa um valor que não existe mais. A lista mora em
+  `rotulos.ts`, com os rótulos copiados do CRM como estão, a mesma regra da inbox. Mudou
+  um motivo no CRM, mude lá; o typecheck recusa um valor de "com conversa" que não esteja
+  na lista. Nenhuma coluna da tabela por vendedor usa o motivo.
 
 ### Do tempo dos gráficos nativos
 

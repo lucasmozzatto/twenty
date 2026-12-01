@@ -44,24 +44,33 @@ const ETAPA: Record<string, string> = {
   LOST: 'Perdido',
 };
 
-const MOTIVO_LOST: Record<string, string> = {
-  FALTA_DE_RETORNO_QF: 'Falta de retorno - QF',
+// As 16 opções do campo "Motivo de Lost" (motivoLost), na ordem do CRM, lidas
+// do /metadata em 01/12/2026. O rótulo é cópia exata da opção, a mesma regra da
+// inbox (LOST_REASONS no petbee-wpp): o painel mostra o texto que está no card.
+// Renomear uma opção no CRM troca o VALOR junto: em 08/10/2026 "Concorrente"
+// virou CONCORRENTE_JA_TEM_PLANO e o painel parou de contar essas perdas sem
+// aviso nenhum. Mudou lá, mude aqui; o typecheck recusa em MOTIVOS_COM_CONVERSA
+// um valor que não esteja nesta lista.
+const MOTIVO_LOST = {
+  FALTA_DE_RETORNO_QF: 'Falta de Retorno - QF',
   REGIAO_NAO_ATENDIDA_QF: 'Região não atendida - QF',
-  PET_DESQUALIFICADO_QF: 'Pet desqualificado - QF',
   LEAD_DESQUALIFICADO_QF: 'Lead desqualificado - QF',
-  NUMERO_INVALIDO_QF: 'Número inválido - QF',
+  NUMERO_INVALIDO_QF: 'Numero inválido - QF',
+  PET_DOENTE_DESQUALIFICADO: 'Pet doente/desqualificado',
   PAROU_DE_RESPONDER: 'Parou de responder',
-  NAO_GOSTOU_SEM_INTERESSE: 'Não gostou / sem interesse',
-  BUDGET_FORA_DO_ORCAMENTO: 'Fora do orçamento',
-  TIMING_VAI_FECHAR_PRA_FRENTE: 'Timing - fecha à frente',
-  CONCORRENTE: 'Concorrente',
-  FALTA_DE_COBERTURA_ESPECIFICA: 'Falta de cobertura',
+  NAO_GOSTOU_SEM_INTERESSE: 'Não gostou/Sem interesse',
+  BUDGET_FORA_DO_ORCAMENTO: 'Budget/Fora do orçamento',
+  TIMING_VAI_FECHAR_PRA_FRENTE: 'Timing/Vai fechar pra frente',
+  CONCORRENTE_JA_TEM_PLANO: 'Concorrente/Já tem plano',
+  FALTA_DE_COBERTURA_ESPECIFICA: 'Falta de cobertura específica',
   FORMA_DE_PAGAMENTO: 'Forma de pagamento',
-  CLINICA: 'Preferiu clínica',
-  JA_E_CLIENTE_FECHOU_COM_OUTRO_NOME: 'Já é cliente / outro nome',
-  PET_10: 'Pet 10+',
-  SEM_INTERESSE_JA_TEM_PLANO_OT: 'Já tem outro plano',
+  CLINICA: 'Clínica',
+  JA_E_CLIENTE_FECHOU_COM_OUTRO_NOME: 'Já é cliente/Fechou com outro nome',
+  SEM_INTERESSE_JA_TEM_PLANO_OT: 'Sem interesse/já tem plano - OT',
+  PET_FALECEU: 'Pet faleceu',
 };
+
+type MotivoLost = keyof typeof MOTIVO_LOST;
 
 // Etapas em aberto, na ordem do funil. Fora daqui ficam só Ganho e Perdido.
 export const ETAPAS_ABERTAS = [
@@ -76,10 +85,12 @@ export const ETAPAS_ABERTAS = [
 export const ETAPAS_EM_NEGOCIACAO = ['EM_NEGOCIACAO', 'FECHAMENTO'];
 
 // Só os motivos que implicam conversa real. Os motivos "QF" (qualificação) e
-// "já é cliente" ficam fora: ali nunca houve contato.
-export const MOTIVOS_COM_CONVERSA = [
+// "já é cliente" ficam fora: ali nunca houve contato. Os do pet também ficam
+// fora, como o antigo "Pet 10+": "Pet doente/desqualificado" é a saída da
+// qualificação, e em "Pet faleceu" o lead saiu por causa do pet, não da venda.
+export const MOTIVOS_COM_CONVERSA: readonly string[] = [
   'BUDGET_FORA_DO_ORCAMENTO',
-  'CONCORRENTE',
+  'CONCORRENTE_JA_TEM_PLANO',
   'NAO_GOSTOU_SEM_INTERESSE',
   'TIMING_VAI_FECHAR_PRA_FRENTE',
   'FALTA_DE_COBERTURA_ESPECIFICA',
@@ -87,7 +98,7 @@ export const MOTIVOS_COM_CONVERSA = [
   'PAROU_DE_RESPONDER',
   'FORMA_DE_PAGAMENTO',
   'SEM_INTERESSE_JA_TEM_PLANO_OT',
-];
+] satisfies MotivoLost[];
 
 const legivel = (valor: string): string =>
   valor
