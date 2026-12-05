@@ -168,6 +168,15 @@ test('motivos: os valores renomeados em 08/10/2026 não voltam', () => {
   }
 });
 
+test('motivos: "Carência" (05/12/2026) existe no CRM e fica logo depois de "Falta de cobertura" no menu', () => {
+  assert.equal(oficiais.has('CARENCIA'), true);
+
+  const cobertura = valoresDaRegua.indexOf('FALTA_DE_COBERTURA_ESPECIFICA');
+
+  assert.equal(valoresDaRegua[cobertura + 1], 'CARENCIA');
+  assert.equal(MOTIVOS.find((m) => m.valor === 'CARENCIA')?.rotulo, 'Carência');
+});
+
 test('motivos: todo motivo tem rótulo para o vendedor', () => {
   assert.deepEqual(
     MOTIVOS.filter((m) => m.rotulo.trim() === '').map((m) => m.valor),

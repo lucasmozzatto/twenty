@@ -44,8 +44,9 @@ const ETAPA: Record<string, string> = {
   LOST: 'Perdido',
 };
 
-// As 16 opções do campo "Motivo de Lost" (motivoLost), na ordem do CRM, lidas
-// do /metadata em 01/12/2026. O rótulo é cópia exata da opção, a mesma regra da
+// As 17 opções do campo "Motivo de Lost" (motivoLost), na ordem do CRM. As 16
+// primeiras foram lidas do /metadata em 01/12/2026; "Carência" (CARENCIA) entrou
+// no fim em 05/12/2026. O rótulo é cópia exata da opção, a mesma regra da
 // inbox (LOST_REASONS no petbee-wpp): o painel mostra o texto que está no card.
 // Renomear uma opção no CRM troca o VALOR junto: em 08/10/2026 "Concorrente"
 // virou CONCORRENTE_JA_TEM_PLANO e o painel parou de contar essas perdas sem
@@ -68,6 +69,7 @@ const MOTIVO_LOST = {
   JA_E_CLIENTE_FECHOU_COM_OUTRO_NOME: 'Já é cliente/Fechou com outro nome',
   SEM_INTERESSE_JA_TEM_PLANO_OT: 'Sem interesse/já tem plano - OT',
   PET_FALECEU: 'Pet faleceu',
+  CARENCIA: 'Carência',
 };
 
 type MotivoLost = keyof typeof MOTIVO_LOST;
@@ -91,12 +93,15 @@ export const ETAPAS_EM_NEGOCIACAO = ['EM_NEGOCIACAO', 'FECHAMENTO'];
 // "Clínica" saiu em 01/12/2026, decisão do dono do painel: a inbox grava esse
 // motivo quando uma clínica quer ser parceira (credenciamento), e clínica
 // parceira não é lead que se perdeu.
+// "Carência" entrou em 05/12/2026: o lead conversou e desistiu por causa do prazo
+// de carência, como acontece com "Falta de cobertura específica".
 export const MOTIVOS_COM_CONVERSA: readonly string[] = [
   'BUDGET_FORA_DO_ORCAMENTO',
   'CONCORRENTE_JA_TEM_PLANO',
   'NAO_GOSTOU_SEM_INTERESSE',
   'TIMING_VAI_FECHAR_PRA_FRENTE',
   'FALTA_DE_COBERTURA_ESPECIFICA',
+  'CARENCIA',
   'PAROU_DE_RESPONDER',
   'FORMA_DE_PAGAMENTO',
   'SEM_INTERESSE_JA_TEM_PLANO_OT',
