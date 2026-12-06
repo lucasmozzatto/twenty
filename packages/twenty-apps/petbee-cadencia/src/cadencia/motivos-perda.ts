@@ -12,7 +12,9 @@
 // motivoLost) e a lista da régua. O tipo recusa valor fora da lista oficial, e o
 // teste (regua.test.ts, bloco "motivos") confere que a régua oferece todas as opções.
 
-// As 16 opções do campo no CRM, na ordem do CRM, lidas do /metadata em 01/12/2026.
+// As 17 opções do campo no CRM, na ordem do CRM. As 16 primeiras foram lidas do
+// /metadata em 01/12/2026; CARENCIA ("Carência") entrou no fim em 05/12/2026,
+// decisão do dono (a inbox ganhou o mesmo motivo no petbee-wpp#294, código 112).
 export const MOTIVOS_DO_CRM = [
   'FALTA_DE_RETORNO_QF',
   'REGIAO_NAO_ATENDIDA_QF',
@@ -30,6 +32,7 @@ export const MOTIVOS_DO_CRM = [
   'JA_E_CLIENTE_FECHOU_COM_OUTRO_NOME',
   'SEM_INTERESSE_JA_TEM_PLANO_OT',
   'PET_FALECEU',
+  'CARENCIA',
 ] as const;
 
 export type MotivoDoCrm = (typeof MOTIVOS_DO_CRM)[number];
@@ -44,6 +47,8 @@ export const MOTIVOS: readonly { valor: MotivoDoCrm; rotulo: string }[] = [
   { valor: 'CONCORRENTE_JA_TEM_PLANO', rotulo: 'Concorrente / já tem plano' },
   { valor: 'SEM_INTERESSE_JA_TEM_PLANO_OT', rotulo: 'Já tem outro plano' },
   { valor: 'FALTA_DE_COBERTURA_ESPECIFICA', rotulo: 'Falta de cobertura específica' },
+  // Colada em "Falta de cobertura", como no Perdido da inbox (05/12/2026).
+  { valor: 'CARENCIA', rotulo: 'Carência' },
   { valor: 'FORMA_DE_PAGAMENTO', rotulo: 'Forma de pagamento' },
   // A inbox grava CLINICA quando uma clínica quer ser parceira (credenciamento), e
   // o painel não conta esse motivo como lead perdido (01/12/2026). O rótulo antigo,

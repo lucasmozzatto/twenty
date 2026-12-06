@@ -730,6 +730,10 @@ resto quando sair a primeira venda de indicado.
   antigo do painel ("Preferiu clínica") escondia isso. Efeito no cartão, medido no dia:
   novembro/2026 foi de 163 para 142 e outubro de 223 para 209. As tabelas de perdas
   continuam mostrando "Clínica" como linha própria, sem mudança.
+- **"Carência" conta em "Perdidos com contato real"** desde 05/12/2026, quando o motivo
+  entrou no CRM e na inbox: quem desiste pelo prazo de carência conversou de verdade, como
+  em "Falta de cobertura específica". Antes disso essas perdas ficavam escondidas em outros
+  motivos, porque não havia botão para elas.
 
 ### Do tempo dos gráficos nativos
 
